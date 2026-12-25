@@ -283,4 +283,14 @@ def load_or_build_manifest(data_root=None, meta_dir=None):
         print(f"grouping does NOT match: {differing} committed groups split apart")
         print("  -> using the COMMITTED manifest, all reported results are tied to it")
         computed.to_csv(paths.ensure_output_dir() / "manifest_regenerated.csv", index=False)
+
+    # Groups come from the committed manifest; masks come from the current
+    # code. The thesis-era manifest still lists the 13 BUS-UCLM masks of the
+    # wrong size, which would give wrong lesion crops.
+    computed_mask = dict(zip(computed["rel_path"], computed["rel_mask"]))
+    new_mask = canonical["rel_path"].map(computed_mask)
+    changed = int((new_mask.fillna("") != canonical["rel_mask"].fillna("")).sum())
+    if changed:
+        print(f"  {changed} mask paths taken from the current code instead of the committed manifest")
+    canonical = canonical.assign(rel_mask=new_mask)
     return canonical

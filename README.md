@@ -58,7 +58,7 @@ intervals from a grouped bootstrap (2,000 resamples of lesions, not images).
 **Splitting**
 - `StratifiedGroupKFold` 60/20/20, stratified by source × class, grouped by lesion; automatic checks that no group crosses split boundaries and that class ratios match.
 - BUS-UCLM is used for training only (36 groups — too few for a reliable test set).
-- The manifest and split are committed in `data/meta/`, so every run uses exactly the same images in the same splits.
+- The manifest and split of the thesis are committed in `data/meta/`, so every run uses exactly the same images in the same splits. This matters: the code regenerates the split identically with scikit-learn 1.6.1, but `StratifiedGroupKFold` assigns folds differently in newer versions (1.9). The scripts always compare and fall back to the committed split.
 
 **Model and training**
 - Separable-conv CNN: 4 blocks × (2 × [separable conv → BatchNorm → ReLU] → max-pool), global average pooling, dropout, one logit.
