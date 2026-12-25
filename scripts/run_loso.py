@@ -73,7 +73,7 @@ def run_control(data, epochs):
     for seed in LOSO_SEEDS:
         subset = sample_training_subset(full_train, CONTROL_SIZE, seed)
         print(f"  control seed {seed}: {len(subset)} images, {subset['y'].mean():.1%} malignant, "
-              f"sources {{k: int(v) for k, v in subset['source'].value_counts().items()}}")
+              f"sources { {k: int(v) for k, v in subset['source'].value_counts().items()} }")
         rows.append(run_configuration("small_train", FINAL_CONFIG, seed, subset, val_part,
                                       num_epochs=epochs))
         save_results(rows, "control")
