@@ -13,11 +13,32 @@ This is a PyTorch re-implementation of my bachelor's thesis code
 original TensorFlow/Keras version is in
 [Diplomski_rad_klasifikacija_ultrazvuka](https://github.com/Janko105/Diplomski_rad_klasifikacija_ultrazvuka).
 
-## Key findings
+## Results
 
 From the thesis (Keras implementation). The PyTorch results will be added
 here after the experiments are re-run; the data-only findings (leakage share,
 groups, split) do not depend on the framework.
+
+### Test set (evaluated once, threshold frozen on validation)
+
+504 images, 166 malignant, 319 independent lesion groups. 95% confidence
+intervals from a grouped bootstrap (2,000 resamples of lesions, not images).
+
+| Metric | Value | 95% CI |
+|---|---|---|
+| **AUC** (8-model ensemble) | **0.880** | 0.838 – 0.916 |
+| Sensitivity @ threshold 0.2894 | 0.922 | 0.869 – 0.967 |
+| Specificity @ threshold 0.2894 | 0.630 | 0.567 – 0.691 |
+| PPV / NPV | 0.550 / 0.943 | |
+| AUC on BUS-BRA (373 images, 211 groups) | 0.861 | 0.809 – 0.908 |
+| AUC on BUSI (131 images, 108 groups) | 0.932 | 0.884 – 0.970 |
+
+- The threshold targeted 0.90 sensitivity on validation and gave 0.92 on test: it transferred (sensitivity +0.02, specificity +0.03 vs. validation).
+- 13 of 166 malignant lesions missed; 125 of 338 benign lesions flagged. At this operating point the model works as a rule-out aid (NPV 0.94), not as a diagnosis.
+- On the same 373 BUS-BRA test images, the radiologist's **BI-RADS category alone reaches AUC 0.893**, versus 0.861 for the model. The model does not beat the clinical reference; it reaches a similar range from the image alone.
+- All 37 BI-RADS 5 (clearly malignant) cases were classified correctly. Errors concentrate in BI-RADS 2–4 and are mostly false alarms: in BI-RADS 3 ("probably benign", 4 of 88 malignant) only 49% are classified correctly. That is the price of the high-sensitivity threshold.
+
+### Experiments
 
 | | |
 |---|---|
