@@ -18,6 +18,30 @@ original TensorFlow/Keras version is in
 Both implementations use the same committed split (validation 516 images,
 test 504). PyTorch results come from one Kaggle run on a Tesla T4.
 
+### Test set (evaluated once, threshold frozen on validation)
+
+504 images, 166 malignant, 319 independent lesion groups, identical for both
+implementations. 95% confidence intervals from a grouped bootstrap (2,000
+resamples of lesions, not images).
+
+| Metric | Keras (thesis) | PyTorch |
+|---|---|---|
+| **AUC** (8-model ensemble) | 0.880 [0.838, 0.916] | **0.893** [0.856, 0.927] |
+| Threshold (from validation, target sensitivity 0.90) | 0.289 | 0.250 |
+| Sensitivity | 0.922 [0.869, 0.967] | 0.922 [0.871, 0.968] |
+| Specificity | 0.630 [0.567, 0.691] | 0.592 [0.525, 0.651] |
+| PPV / NPV | 0.550 / 0.943 | 0.526 / 0.939 |
+| Missed malignant / false alarms | 13 of 166 / 125 of 338 | 13 of 166 / 138 of 338 |
+| AUC on BUS-BRA (373 images, 211 groups) | 0.861 [0.809, 0.908] | 0.878 [0.828, 0.921] |
+| AUC on BUSI (131 images, 108 groups) | 0.932 [0.884, 0.970] | 0.941 [0.897, 0.976] |
+| BI-RADS category alone, same 373 BUS-BRA images | 0.893 | 0.893 |
+
+- **Both implementations agree within their confidence intervals.** The PyTorch ensemble is slightly higher in AUC (+0.013) and trades a little specificity at the same sensitivity; neither difference is outside the intervals.
+- **The threshold transfers.** It targeted 0.90 sensitivity on validation and gave 0.92 on test in both versions.
+- At this operating point the model is a **rule-out aid** (NPV ≈ 0.94), not a diagnosis: it misses 13 of 166 malignant lesions but flags 40% of benign ones.
+- **Clinical reference.** On the same BUS-BRA test images, the radiologist's BI-RADS category alone reaches AUC 0.893; the model reaches 0.861–0.878 from the image alone. It does not beat the radiologist.
+- All 37 BI-RADS 5 (clearly malignant) cases are classified correctly. Errors concentrate in BI-RADS 2–4 and are mostly false alarms (BI-RADS 3, "probably benign": 49% correct), the price of the high-sensitivity threshold.
+
 ### Validation and experiments: Keras (thesis) vs. PyTorch
 
 | | Keras | PyTorch |
@@ -35,6 +59,7 @@ test 504). PyTorch results come from one Kaggle run on a Tesla T4.
 
 - With a naive (non-grouped) split, **44.4% ± 1.8%** of validation images have a near-duplicate of the same lesion in the training set (5 split seeds). Grouped split: 0 / 516.
 - That leakage **inflates the reported AUC by +0.023** (naive 0.855 ± 0.011 vs. grouped 0.832 ± 0.014, 5 runs each, 95% CI [+0.002, +0.045], p = 0.04). A naive split makes the same model look better than it is, without any change to the model.
+- Inside the naive validation set, leaked images score AUC 0.90 vs. 0.84 for clean ones, even though images from multi-image lesion groups are *harder* (0.79 vs. 0.93 for singletons on the leakage-free model). The inflation comes from memorised lesions, not from easier cases.
 
 ### Generalisation to an unseen source (PyTorch, 3 seeds each)
 
@@ -47,25 +72,6 @@ test 504). PyTorch results come from one Kaggle run on a Tesla T4.
 - Holding out BUS-BRA cuts training to ~800 images. The **data-size control** (training on 747 random images from all sources) costs −0.058 AUC on the standard validation set (0.775 vs. 0.833). Less data explains only part of the −0.20 drop; the rest comes from BUS-BRA being a domain the model has not seen.
 - BUSI transfers without loss. BUS-UCLM has only 36 independent groups, so its estimate is wide.
 - The Keras version showed the same pattern (BUS-BRA external 0.60, control cost −0.08).
-
-### Test set (Keras thesis model, evaluated once, threshold frozen on validation)
-
-504 images, 166 malignant, 319 independent lesion groups. 95% confidence
-intervals from a grouped bootstrap (2,000 resamples of lesions, not images).
-
-| Metric | Value | 95% CI |
-|---|---|---|
-| **AUC** (8-model ensemble) | **0.880** | 0.838 – 0.916 |
-| Sensitivity @ threshold 0.2894 | 0.922 | 0.869 – 0.967 |
-| Specificity @ threshold 0.2894 | 0.630 | 0.567 – 0.691 |
-| PPV / NPV | 0.550 / 0.943 | |
-| AUC on BUS-BRA (373 images, 211 groups) | 0.861 | 0.809 – 0.908 |
-| AUC on BUSI (131 images, 108 groups) | 0.932 | 0.884 – 0.970 |
-
-- The threshold targeted 0.90 sensitivity on validation and gave 0.92 on test: it transferred (sensitivity +0.02, specificity +0.03 vs. validation).
-- 13 of 166 malignant lesions missed; 125 of 338 benign lesions flagged. At this operating point the model works as a rule-out aid (NPV 0.94), not as a diagnosis.
-- On the same 373 BUS-BRA test images, the radiologist's **BI-RADS category alone reaches AUC 0.893**, versus 0.861 for the model. The model does not beat the clinical reference; it reaches a similar range from the image alone.
-- All 37 BI-RADS 5 (clearly malignant) cases were classified correctly. Errors concentrate in BI-RADS 2–4 and are mostly false alarms: in BI-RADS 3 ("probably benign", 4 of 88 malignant) only 49% are classified correctly. That is the price of the high-sensitivity threshold.
 
 ## Method
 
