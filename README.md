@@ -15,11 +15,40 @@ original TensorFlow/Keras version is in
 
 ## Results
 
-From the thesis (Keras implementation). The PyTorch results will be added
-here after the experiments are re-run; the data-only findings (leakage share,
-groups, split) do not depend on the framework.
+Both implementations use the same committed split (validation 516 images,
+test 504). PyTorch results come from one Kaggle run on a Tesla T4.
 
-### Test set (evaluated once, threshold frozen on validation)
+### Validation and experiments: Keras (thesis) vs. PyTorch
+
+| | Keras | PyTorch |
+|---|---|---|
+| Single model, val AUC (8 seeds) | 0.828 ± 0.017 (0.809–0.849) | 0.833 ± 0.015 (0.811–0.860) |
+| 8-model ensemble, val AUC | 0.862 | 0.863 |
+| Threshold for 0.90 sensitivity (chosen on validation) | 0.289 | 0.250 |
+| Smallest difference detectable with 3 runs per arm | 0.038 | 0.035 |
+| Training time per model (T4) | ~5.5 min | ~1.7 min |
+
+- **The port is faithful.** PyTorch minus Keras single-model AUC: +0.005, 95% CI [−0.014, +0.024], p = 0.54, well inside the seed noise.
+- **Training is deterministic on the GPU.** The 5 "grouped split" runs of the leakage experiment reproduce the noise-study runs with the same seeds to the 4th decimal.
+
+### Data leakage
+
+- With a naive (non-grouped) split, **44.4% ± 1.8%** of validation images have a near-duplicate of the same lesion in the training set (5 split seeds). Grouped split: 0 / 516.
+- That leakage **inflates the reported AUC by +0.023** (naive 0.855 ± 0.011 vs. grouped 0.832 ± 0.014, 5 runs each, 95% CI [+0.002, +0.045], p = 0.04). A naive split makes the same model look better than it is, without any change to the model.
+
+### Generalisation to an unseen source (PyTorch, 3 seeds each)
+
+| Held out | Internal val AUC | External AUC | Gap |
+|---|---|---|---|
+| BUSI (525 groups) | 0.836 | 0.838 | +0.002 |
+| BUS-BRA (1,064 groups) | 0.840 | 0.636 | **−0.203** |
+| BUS-UCLM (36 groups) | 0.865 | 0.809 | −0.056 |
+
+- Holding out BUS-BRA cuts training to ~800 images. The **data-size control** (training on 747 random images from all sources) costs −0.058 AUC on the standard validation set (0.775 vs. 0.833). Less data explains only part of the −0.20 drop; the rest comes from BUS-BRA being a domain the model has not seen.
+- BUSI transfers without loss. BUS-UCLM has only 36 independent groups, so its estimate is wide.
+- The Keras version showed the same pattern (BUS-BRA external 0.60, control cost −0.08).
+
+### Test set (Keras thesis model, evaluated once, threshold frozen on validation)
 
 504 images, 166 malignant, 319 independent lesion groups. 95% confidence
 intervals from a grouped bootstrap (2,000 resamples of lesions, not images).
@@ -37,16 +66,6 @@ intervals from a grouped bootstrap (2,000 resamples of lesions, not images).
 - 13 of 166 malignant lesions missed; 125 of 338 benign lesions flagged. At this operating point the model works as a rule-out aid (NPV 0.94), not as a diagnosis.
 - On the same 373 BUS-BRA test images, the radiologist's **BI-RADS category alone reaches AUC 0.893**, versus 0.861 for the model. The model does not beat the clinical reference; it reaches a similar range from the image alone.
 - All 37 BI-RADS 5 (clearly malignant) cases were classified correctly. Errors concentrate in BI-RADS 2–4 and are mostly false alarms: in BI-RADS 3 ("probably benign", 4 of 88 malignant) only 49% are classified correctly. That is the price of the high-sensitivity threshold.
-
-### Experiments
-
-| | |
-|---|---|
-| **Data leakage in naive splits** | With a random (non-grouped) split, **44.4% ± 1.8%** of validation images have a near-duplicate of the same lesion in the training set (5 split seeds). Grouped split: 0 / 516. |
-| **Seed-to-seed noise** | Validation AUC sd ≈ 0.017 across seeds → with 3 runs per arm only differences ≥ ~0.038 AUC are detectable. Architecture comparisons were interpreted with that threshold. |
-| **Ensemble** | 8 independently initialised models: individual val AUC 0.809–0.849, **ensemble val AUC 0.862**. |
-| **Operating point** | Threshold chosen on validation for 0.90 target sensitivity, then frozen before the test set was evaluated. |
-| **Domain shift** | Leave-one-source-out: holding out BUS-BRA drops external AUC to **~0.60** (internal ~0.85). A data-size control separates the effect of less data from the effect of an unseen source. |
 
 ## Method
 
