@@ -1,0 +1,15 @@
+# Exact versions of the Kaggle environment the results were produced in
+# (Python 3.12, Tesla T4). Used by CI. On Kaggle, torch is the CUDA build
+# (2.11.0+cu130); CI installs the CPU build of the same version.
+#
+# scikit-learn is pinned on purpose: StratifiedGroupKFold regenerates the
+# committed split identically only with 1.6.1 (newer versions assign folds
+# differently). The committed split in data/meta/ is used either way.
+torch==2.11.0
+scikit-learn==1.6.1
+numpy==2.0.2
+pandas==2.3.3
+scipy==1.15.3
+pillow==11.3.0
+matplotlib==3.10.0
+pytest==8.3.5

@@ -1,5 +1,7 @@
 # Benign vs. malignant breast lesion classification on ultrasound (PyTorch)
 
+[![tests](https://github.com/Janko105/breast-ultrasound-classification-pytorch/actions/workflows/tests.yml/badge.svg)](https://github.com/Janko105/breast-ultrasound-classification-pytorch/actions/workflows/tests.yml)
+
 A lightweight CNN with depthwise-separable convolutions (**36.8k trainable
 parameters**) that classifies breast ultrasound lesions as benign or
 malignant, trained on three public datasets (BUSI, BUS-BRA, BUS-UCLM).
@@ -156,12 +158,16 @@ Every script accepts `--epochs N` for a quick check. Outputs go to `outputs/`
 (or `/kaggle/working`, or `BUS_OUTPUT_DIR`). Analyses read only from the saved
 `results_*.csv` files, so no number is ever typed in by hand.
 
-Tests (CPU, no dataset needed):
+Tests (CPU, no dataset needed; they also run on every push via GitHub Actions):
 
 ```bash
 pip install -e ".[dev]"
 pytest
 ```
+
+`requirements-lock.txt` pins the exact library versions of the Kaggle
+environment the results come from. With it, a test also checks that the code
+regenerates the committed split exactly.
 
 ## Differences from the Keras version
 
